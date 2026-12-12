@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实用小工具站</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#17202a;--muted:#667085;--line:#e4e7ec;--accent:#2563eb;--soft:#eef4ff}
+@media(prefers-color-scheme:dark){:root{--bg:#101418;--card:#171d24;--text:#eef2f6;--muted:#9aa7b4;--line:#2a333d;--accent:#5b9dff;--soft:#1b2a3d}}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+header,main,footer{max-width:980px;margin:0 auto;padding-left:20px;padding-right:20px}
+header{padding-top:36px;padding-bottom:8px}h1{margin:0 0 8px;font-size:32px}header p,footer{color:var(--muted)}
+main{padding-top:20px;padding-bottom:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+h2{margin:0 0 6px;font-size:18px}.desc{margin:0 0 12px;color:var(--muted);font-size:14px}
+textarea,input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font:inherit}
+select option{color:#17202a}textarea{min-height:110px;resize:vertical}
+label{display:block;margin:10px 0 4px;font-size:14px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.row>*{flex:1 1 auto}.row input,.row select{width:auto}
+button{border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff;font:inherit;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+button:active{opacity:.8}
+.out{margin-top:12px;white-space:pre-wrap;word-break:break-all;color:var(--muted);min-height:1.4em;font-size:14px;line-height:1.6}
+canvas,img.preview,svg.bar{max-width:100%;height:auto;display:block;margin:12px auto 0;background:#fff;border-radius:8px}
+img.preview{background:transparent}
+.swatch{height:56px;border-radius:12px;border:1px solid var(--line);margin-top:12px;background:#2563eb}
+input[type=color]{height:46px;padding:4px}
+input[type=range]{padding:0}
+footer{padding-bottom:36px;font-size:14px}
+a.dl{display:inline-block;margin-top:10px;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:10px;padding:8px 14px}
+</style>
+</head>
+<body>
+<header><h1>实用小工具站</h1><p>打开就能用，全部在浏览器本地处理，不上传你的内容。</p></header>
+<main>
+
+<section><h2>二维码生成</h2><p class="desc">网址、文字、Wi-Fi 信息都能生成，可下载 PNG。</p>
+<textarea id="qrIn" placeholder="输入网址或文字…" style="min-height:64px">https://example.com</textarea>
+<div class="row"><button onclick="genQr()">生成二维码</button><button class="secondary" onclick="downloadCanvas('qrCanvas','qrcode.png')">下载 PNG</button></div>
+<canvas id="qrCanvas" width="256" height="256"></canvas><div class="out" id="qrOut"></div></section>
+
+<section><h2>图片压缩 / 格式转换</h2><p class="desc">本地压缩，不上传。支持转 JPG、PNG、WebP。</p>
+<input id="imgFile" type="file" accept="image/*">
+<label>输出格式</label><select id="imgFmt"><option value="image/jpeg">JPG（体积小）</option><option value="image/webp">WebP（更小）</option><option value="image/png">PNG（无损）</option></select>
+<label>质量 <span id="qVal">80</span>%（PNG 无效）</label><input id="imgQ" type="range" min="10" max="100" value="80" oninput="qVal.textContent=this.value">
+<label>最大宽度（px，0 = 原尺寸）</label><input id="imgW" type="number" min="0" value="1600">
+<div class="row"><button onclick="compressImg()">压缩 / 转换</button></div>
+<img class="preview" id="imgPreview" alt="">
+<div class="out" id="imgOut"></div><a class="dl" id="imgDl" style="display:none" download="compressed.jpg">下载处理后的图片</a></section>
+
+<section><h2>文本去重 / 大小写</h2><p class="desc">按行去重、去空行，或转换英文大小写。</p>
+<textarea id="txtIn" placeholder="每行一条，粘贴进来…"></textarea>
+<div class="row"><button onclick="dedup()">按行去重</button><button class="secondary" onclick="txtCase('upper')">全大写</button>
+<button class="secondary" onclick="txtCase('lower')">全小写</button><button class="secondary" onclick="txtCase('title')">首字母大写</button>
+<button class="secondary" onclick="copyText(txtIn.value)">复制结果</button></div>
+<div class="out" id="txtOut"></div></section>
+
+<section><h2>颜色转换</h2><p class="desc">HEX、RGB、HSL 互转，点色块选色。</p>
+<input id="colorPick" type="color" value="#2563eb" oninput="setColor(this.value)">
+<label>HEX</label><input id="hexIn" value="#2563eb" oninput="setColor(this.value)">
+<div class="swatch" id="swatch"></div><div class="out" id="colorOut"></div>
+<div class="row"><button class="secondary" onclick="copyText(hexIn.value)">复制 HEX</button></div></section>
+
+<section><h2>单位换算</h2><p class="desc">长度、重量、温度、数据大小。</p>
+<label>类别</label><select id="unitCat" onchange="fillUnits()">
+<option value="len">长度</option><option value="weight">重量</option><option value="temp">温度</option><option value="data">数据大小</option></select>
+<label>数值</label><input id="unitVal" type="number" value="1" oninput="convUnit()">
+<div class="row"><select id="unitFrom" onchange="convUnit()"></select><span style="flex:0">→</span><select id="unitTo" onchange="convUnit()"></select></div>
+<div class="out" id="unitOut"></div></section>
+
+<section><h2>条形码生成</h2><p class="desc">商品码、编号等，支持 CODE128 / EAN13，可下载 PNG。</p>
+<input id="barIn" value="123456789012" placeholder="输入数字或字母…">
+<label>类型</label><select id="barFmt"><option value="CODE128">CODE128（通用）</option><option value="EAN13">EAN13（12/13 位数字）</option><option value="CODE39">CODE39</option></select>
+<div class="row"><button onclick="genBar()">生成条形码</button><button class="secondary" onclick="downloadBar()">下载 PNG</button></div>
+<svg class="bar" id="barSvg"></svg><div class="out" id="barOut"></div></section>
+
+</main>
+<footer>纯静态单文件，本地运行；二维码与条形码库经 CDN 加载，其余功能离线可用。</footer>
+<script>
+const $=id=>document.getElementById(id);
+function copyText(t){if(t&&navigator.clipboard)navigator.clipboard.writeText(t)}
+function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'}
+
+/* 二维码 */
+function genQr(){
+  const s=$('qrIn').value.trim();
+  if(!s){$('qrOut').textContent='先输入内容';return}
+  if(typeof QRCode==='undefined'){$('qrOut').textContent='二维码库加载失败，检查网络后刷新';return}
+  QRCode.toCanvas($('qrCanvas'),s,{width:256,margin:2},e=>{
+    $('qrOut').textContent=e?'生成失败：'+e.message:'已生成，长按图片或点下载保存';
+  });
+}
+function downloadCanvas(id,name){
+  const a=document.createElement('a');a.download=name;a.href=$(id).toDataURL('image/png');a.click();
+}
+
+/* 图片压缩 / 转换 */
+function compressImg(){
+  const f=$('imgFile').files[0];
+  if(!f){$('imgOut').textContent='先选一张图片';return}
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{
+    URL.revokeObjectURL(url);
+    const maxW=Number($('imgW').value)||0;
+    const scale=maxW&&img.naturalWidth>maxW?maxW/img.naturalWidth:1;
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+    const ctx=c.getContext('2d');
+    if($('imgFmt').value==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height)}
+    ctx.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>{
+      if(!b){$('imgOut').textContent='处理失败，换个格式试试';return}
+      const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[$('imgFmt').value];
+      const out=URL.createObjectURL(b);
+      $('imgPreview').src=out;
+      const dl=$('imgDl');dl.href=out;dl.download='compressed.'+ext;dl.style.display='inline-block';
+      $('imgOut').textContent=`原图 ${img.naturalWidth}×${img.naturalHeight} · ${fmtSize(f.size)}\n处理后 ${c.width}×${c.height} · ${fmtSize(b.size)}（${b.size<f.size?'减小 '+Math.round((1-b.size/f.size)*100)+'%':'未减小，可降低质量或宽度'}）`;
+    },$('imgFmt').value,Number($('imgQ').value)/100);
+  };
+  img.onerror=()=>$('imgOut').textContent='图片读取失败';
+  img.src=url;
+}
+
+/* 文本 */
+function dedup(){
+  const lines=$('txtIn').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const uniq=[...new Set(lines)];
+  $('txtIn').value=uniq.join('\n');
+  $('txtOut').textContent=`原 ${lines.length} 行 → 去重后 ${uniq.length} 行（去掉 ${lines.length-uniq.length} 行重复/空行）`;
+}
+function txtCase(kind){
+  let s=$('txtIn').value;
+  s=kind==='upper'?s.toUpperCase():kind==='lower'?s.toLowerCase()
+    :s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+  $('txtIn').value=s;$('txtOut').textContent='已转换';
+}
+
+/* 颜色 */
+function setColor(v){
+  v=v.trim();if(v&&v[0]!=='#')v='#'+v;
+  if(!/^#[0-9a-fA-F]{6}$/.test(v)&&!/^#[0-9a-fA-F]{3}$/.test(v)){$('colorOut').textContent='HEX 格式如 #2563eb';return}
+  if(v.length===4)v='#'+[...v.slice(1)].map(c=>c+c).join('');
+  v=v.toLowerCase();
+  const r=parseInt(v.slice(1,3),16),g=parseInt(v.slice(3,5),16),b=parseInt(v.slice(5,7),16);
+  const mx=Math.max(r,g,b)/255,mn=Math.min(r,g,b)/255,l=(mx+mn)/2,d=mx-mn;
+  let h=0,s=0;
+  if(d){s=l>.5?d/(2-mx-mn):d/(mx+mn);
+    const R=r/255,G=g/255,B=b/255;
+    h=mx===R?(G-B)/d+(G<B?6:0):mx===G?(B-R)/d+2:(R-G)/d+4;h*=60}
+  $('hexIn').value=v;$('colorPick').value=v;$('swatch').style.background=v;
+  $('colorOut').textContent=`HEX ${v}\nRGB rgb(${r}, ${g}, ${b})\nHSL hsl(${Math.round(h)}, ${Math.round(s*100)}%, ${Math.round(l*100)}%)`;
+}
+
+/* 单位换算 */
+const UNITS={
+  len:{'毫米':.001,'厘米':.01,'米':1,'公里':1000,'英寸':.0254,'英尺':.3048,'英里':1609.344},
+  weight:{'克':.001,'公斤':1,'吨':1000,'斤':.5,'磅':.45359237,'盎司':.028349523125},
+  data:{'B':1,'KB':1024,'MB':1048576,'GB':1073741824,'TB':1099511627776},
+  temp:{'摄氏度 ℃':'c','华氏度 ℉':'f','开尔文 K':'k'}
+};
+function fillUnits(){
+  const keys=Object.keys(UNITS[$('unitCat').value]);
+  $('unitFrom').innerHTML=keys.map(k=>`<option>${k}</option>`).join('');
+  $('unitTo').innerHTML=keys.map(k=>`<option>${k}</option>`).join('');
+  $('unitTo').selectedIndex=Math.min(1,keys.length-1);
+  convUnit();
+}
+function convUnit(){
+  const cat=$('unitCat').value,v=Number($('unitVal').value),from=$('unitFrom').value,to=$('unitTo').value;
+  if(isNaN(v)||!from||!to){$('unitOut').textContent='';return}
+  let r;
+  if(cat==='temp'){
+    const c=from.includes('℃')?v:from.includes('℉')?(v-32)*5/9:v-273.15;
+    r=to.includes('℃')?c:to.includes('℉')?c*9/5+32:c+273.15;
+  }else r=v*UNITS[cat][from]/UNITS[cat][to];
+  $('unitOut').textContent=`${v} ${from} = ${parseFloat(r.toPrecision(10))} ${to}`;
+}
+
+/* 条形码 */
+function genBar(){
+  const s=$('barIn').value.trim();
+  if(!s){$('barOut').textContent='先输入内容';return}
+  if(typeof JsBarcode==='undefined'){$('barOut').textContent='条形码库加载失败，检查网络后刷新';return}
+  try{
+    JsBarcode('#barSvg',s,{format:$('barFmt').value,displayValue:true,margin:10,height:80});
+    $('barOut').textContent='已生成';
+  }catch(e){$('barOut').textContent='生成失败：内容不符合该类型要求（EAN13 需 12/13 位数字）'}
+}
+function downloadBar(){
+  const svg=$('barSvg');if(!svg.innerHTML){genBar();if(!svg.innerHTML)return}
+  const xml=new XMLSerializer().serializeToString(svg);
+  const img=new Image();
+  img.onload=()=>{
+    const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    ctx.drawImage(img,0,0,c.width,c.height);
+    const a=document.createElement('a');a.download='barcode.png';a.href=c.toDataURL('image/png');a.click();
+  };
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+}
+
+genQr();setColor('#2563eb');fillUnits();genBar();
+</script>
+</body>
+</html>
