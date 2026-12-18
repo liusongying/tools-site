@@ -1,0 +1,33 @@
+name: Health check
+
+on:
+  schedule:
+    # 03:33 UTC = 11:33 Asia/Shanghai
+    - cron: "33 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Cloady tools site
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 https://tools-site-uk6r0q5d-liusongying.cloady.io/)
+          echo "Cloady tools site HTTP $code"
+          test "$code" = "200"
+
+      - name: Keep Supabase project awake
+        env:
+          SUPABASE_ANON_KEY: sb_publishable_CX9l7kLVorRqpl1yxs-odQ_K686Y-7H
+        run: |
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "SUPABASE_ANON_KEY secret is not set" >&2
+            exit 1
+          fi
+          code=$(curl -s -o /tmp/supabase-health.txt -w "%{http_code}" --max-time 30 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            https://naqwadiejlrxfjxbnudu.supabase.co/auth/v1/health)
+          echo "Supabase auth health HTTP $code"
+          cat /tmp/supabase-health.txt
+          test "$code" = "200"
